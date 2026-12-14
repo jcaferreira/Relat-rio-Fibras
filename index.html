@@ -15,207 +15,136 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <style>
   :root{
-    --bg:#14171a; --panel:#1b1f23; --panel-2:#20252a;
-    --line:rgba(255,255,255,0.08);
-    --text:#e9e7e2; --text-dim:#9aa1a8;
-    --hw:#4bb3ae; --hw-soft:rgba(75,179,174,0.12);
-    --sw:#d68a3c; --sw-soft:rgba(214,138,60,0.12);
+    --bg:#0f1214; --panel:#161a1d; --panel-2:#1d2226;
+    --line:rgba(255,255,255,0.09); --line-strong:rgba(255,255,255,0.18);
+    --text:#eceae4; --text-dim:#8f979e;
+    --hw:#4bb3ae; --hw-soft:rgba(75,179,174,0.14);
+    --sw:#d68a3c; --sw-soft:rgba(214,138,60,0.14);
     --ok:#5fbf77; --warn:#e0b23f; --danger:#d9695f;
-    --radius:10px;
+    --radius:12px;
   }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:'Barlow Condensed', system-ui, sans-serif;line-height:1.4;padding-bottom:96px;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Barlow Condensed',system-ui,sans-serif;line-height:1.4;padding-bottom:104px;-webkit-font-smoothing:antialiased;}
+  body.modal-open{overflow:hidden;height:100vh;}
+  body.modal-open .page, body.modal-open .action-bar, body.modal-open .toast{visibility:hidden;}
   .hidden{display:none !important;}
-  .page{max-width:820px;margin:0 auto;padding:22px 24px 16px;}
-  header{margin-bottom:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}
-  h1{font-size:clamp(22px,3vw,30px);font-weight:700;margin:0 0 2px;letter-spacing:0.01em;}
-  .subtitle{color:var(--text-dim);font-size:14px;margin:0;}
+  .page{max-width:1040px;margin:0 auto;padding:24px 24px 16px;}
+  :focus-visible{outline:2px solid var(--text);outline-offset:2px;}
 
-  .gear-btn{
-    flex:none;width:40px;height:40px;border-radius:50%;
-    background:var(--panel);border:1px solid var(--line);color:var(--text-dim);
-    display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:4px;
-  }
-  .gear-btn:hover{color:var(--text);border-color:var(--text-dim);}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line);}
+  h1{font-size:clamp(28px,4.4vw,40px);font-weight:700;margin:0;letter-spacing:0.01em;line-height:1.05;}
+  .subtitle{color:var(--text-dim);font-size:17px;margin:6px 0 0;}
+  .gear-btn{flex:none;width:46px;height:46px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--text-dim);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .gear-btn:hover{color:var(--text);border-color:var(--line-strong);}
 
-  .sync-bar{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:22px;font-size:13.5px;color:var(--text-dim);}
+  .sync-bar{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:22px;font-size:14px;color:var(--text-dim);}
   .sync-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none;}
-  .sync-dot.error{background:var(--danger);}
-  .sync-dot.busy{background:var(--warn);}
-
-  .config-warning{background:rgba(224,178,63,0.1);border:1px solid rgba(224,178,63,0.4);color:var(--warn);border-radius:8px;padding:14px 16px;margin-bottom:22px;font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
-  .config-warning button{background:var(--warn);color:#241d06;border:none;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;}
-
+  .sync-dot.error{background:var(--danger);} .sync-dot.busy{background:var(--warn);}
+  .config-warning{background:rgba(224,178,63,0.1);border:1px solid rgba(224,178,63,0.4);color:var(--warn);border-radius:8px;padding:14px 16px;margin-bottom:22px;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .config-warning button{background:var(--warn);color:#241d06;border:none;border-radius:8px;padding:8px 16px;font-size:15px;font-weight:600;cursor:pointer;}
   .date-row{margin:0 0 22px;display:flex;align-items:center;gap:10px;}
   .date-row label{font-size:15px;color:var(--text-dim);display:flex;align-items:center;gap:8px;}
   .date-row input[type="date"]{background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 10px;font-family:'IBM Plex Mono',monospace;font-size:14px;}
 
-  .tab-bar{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;}
-  .tab-btn{
-    flex:1;background:var(--panel);border:2px solid var(--line);color:var(--text-dim);
-    border-radius:10px;padding:11px 10px;font-family:'Barlow Condensed',sans-serif;font-size:14.5px;
-    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
-    transition:all .15s ease;
-  }
-  .tab-btn.tab-digestores{border-color:rgba(140,150,190,0.35);}
-  .tab-btn.tab-hw{border-color:var(--hw-soft);}
-  .tab-btn.tab-sw{border-color:var(--sw-soft);}
-  .tab-btn.tab-digestores.active{background:linear-gradient(90deg, var(--hw-soft), var(--sw-soft));color:var(--text);border-color:#8c96be;font-weight:600;}
-  .tab-btn.tab-hw.active{background:var(--hw-soft);color:var(--hw);border-color:var(--hw);font-weight:600;}
-  .tab-btn.tab-sw.active{background:var(--sw-soft);color:var(--sw);border-color:var(--sw);font-weight:600;}
+  /* Abas: sublinhado, sem caixas */
+  .tab-bar{display:flex;gap:4px;margin-bottom:22px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;}
+  .tab-bar::-webkit-scrollbar{display:none;}
+  .tab-btn{flex:1;background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--text-dim);padding:12px 10px;font-size:19px;font-weight:500;letter-spacing:0.02em;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;cursor:pointer;transition:color .15s,border-color .15s;}
+  .tab-btn:hover{color:var(--text);}
+  .tab-btn.active{color:var(--text);font-weight:600;}
+  .tab-btn.tab-digestores.active{border-bottom-color:var(--text);}
+  .tab-btn.tab-hw.active{color:var(--hw);border-bottom-color:var(--hw);}
+  .tab-btn.tab-sw.active{color:var(--sw);border-bottom-color:var(--sw);}
   .tab-dot{width:8px;height:8px;border-radius:50%;background:var(--text-dim);opacity:0.4;flex:none;}
   .tab-dot.confirmed{background:var(--ok);opacity:1;}
-  .dual-card-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
-  @media (max-width:640px){.dual-card-row{grid-template-columns:1fr;}}
-  .card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--hw);border-radius:var(--radius);padding:22px;margin-bottom:0;transition:border-color .2s ease, opacity .2s ease;}
-  .card.card-sw{border-left-color:var(--sw);}
 
-  .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
-  .card-head h3{margin:0;font-size:24px;font-weight:600;}
-  .badge{font-size:13px;padding:3px 10px;border-radius:20px;background:var(--panel-2);color:var(--text-dim);border:1px solid var(--line);white-space:nowrap;}
+  /* Cartões: mesma altura lado a lado, botão sempre alinhado embaixo */
+  .dual-card-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;}
+  .card-head{display:flex;align-items:center;gap:10px;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid var(--line);}
+  .card-head h3{flex:1;margin:0;font-size:27px;font-weight:600;letter-spacing:0.02em;display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;row-gap:0;}
+  .card-head h3::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--hw);align-self:center;flex:none;}
+  .card-sw .card-head h3::before{background:var(--sw);}
+  .saved-at{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:400;letter-spacing:0;color:var(--text-dim);white-space:nowrap;}
+  .saved-at:empty{display:none;}
+  .badge{font-family:'IBM Plex Mono',monospace;font-size:12px;padding:3px 10px;border-radius:20px;background:var(--panel-2);color:var(--text-dim);border:1px solid var(--line);white-space:nowrap;}
   .badge.confirmed{color:var(--ok);border-color:rgba(95,191,119,0.4);background:rgba(95,191,119,0.1);}
   .badge.stale{color:var(--danger);border-color:rgba(217,105,95,0.4);background:rgba(217,105,95,0.1);}
   .farol{width:11px;height:11px;border-radius:50%;background:var(--text-dim);opacity:0.35;flex:none;display:inline-block;}
-  .farol.ok{background:var(--ok);opacity:1;box-shadow:0 0 6px rgba(95,191,119,0.55);}
-  .farol.stale{background:var(--danger);opacity:1;box-shadow:0 0 6px rgba(217,105,95,0.55);}
-  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
-  @media (max-width:420px){.field-grid{grid-template-columns:1fr;}}
-  label.field{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--text-dim);}
+  .farol.ok{background:var(--ok);opacity:1;} .farol.stale{background:var(--danger);opacity:1;}
+
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;}
+    label.field, .qual-detail label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:500;letter-spacing:0.09em;text-transform:uppercase;color:var(--text-dim);}
   .input-suffix{display:flex;align-items:stretch;}
   .input-suffix input{border-radius:8px 0 0 8px;border-right:none;}
-  .input-suffix span{display:flex;align-items:center;padding:0 10px;background:var(--panel-2);border:1px solid var(--line);border-left:none;border-radius:0 8px 8px 0;font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--text-dim);}
-  input[type="text"], textarea{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px 12px;font-family:'IBM Plex Mono',monospace;font-size:15px;}
-  input[type="text"]:focus, textarea:focus{outline:none;border-color:var(--text-dim);}
-  input:disabled, textarea:disabled, button:disabled{opacity:0.6;cursor:not-allowed;}
-  textarea{min-height:54px;resize:vertical;font-family:'Barlow Condensed',sans-serif;font-size:15px;}
-  .qual-detail{display:grid;gap:10px;margin-bottom:16px;padding:14px;background:var(--panel-2);border-radius:8px;border:1px solid var(--line);}
-  .qual-detail[hidden]{display:none;}
-  .qual-detail label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--text-dim);}
-  .pend-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
-  .pend-row > span{font-size:14px;color:var(--text-dim);}
-  .toggle-group{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
-  .toggle-opt{background:var(--panel-2);color:var(--text-dim);border:none;padding:7px 18px;font-family:'Barlow Condensed',sans-serif;font-size:14px;cursor:pointer;}
-  .toggle-opt + .toggle-opt{border-left:1px solid var(--line);}
-  .toggle-opt.active{background:var(--text);color:var(--bg);font-weight:600;}
-  .pend-detail{margin-bottom:16px;}
-  .card-actions{display:flex;gap:10px;margin-top:6px;}
-  button{cursor:pointer;font-family:'Barlow Condensed',sans-serif;}
-  .btn-confirm{background:var(--ok);color:#0e1a12;border:none;border-radius:8px;padding:9px 18px;font-size:15px;font-weight:600;}
-  .btn-pulse{animation:pulseGreen 1.6s ease-in-out infinite;}
-  .btn-pulse:hover{animation-play-state:paused;}
-  @keyframes pulseGreen{
-    0%{box-shadow:0 0 0 0 rgba(95,191,119,0.7);transform:scale(1);}
-    70%{box-shadow:0 0 0 12px rgba(95,191,119,0);transform:scale(1.05);}
-    100%{box-shadow:0 0 0 0 rgba(95,191,119,0);transform:scale(1);}
-  }
-  @media (prefers-reduced-motion:reduce){.btn-pulse{animation:none;}}
-  .btn-edit{background:transparent;color:var(--text-dim);border:1px solid var(--line);border-radius:8px;padding:9px 18px;font-size:15px;}
-  .action-bar{position:fixed;left:0;right:0;bottom:0;background:rgba(20,23,26,0.92);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;}
-  #statusText{font-size:14px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;}
-  .btn-primary{background:var(--text);color:var(--bg);border:none;border-radius:8px;padding:11px 24px;font-size:16px;font-weight:600;}
-  .btn-danger-ghost{background:transparent;color:var(--danger);border:1px solid rgba(217,105,95,0.4);border-radius:8px;padding:11px 18px;font-size:15px;}
-  .toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ok);color:#0e1a12;padding:10px 20px;border-radius:8px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s ease;}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
-
-  /* Modal de configuração */
-  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;}
-  .modal{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px;max-width:560px;width:100%;max-height:88vh;overflow:auto;}
-  .modal h2{margin:0 0 8px;font-size:22px;}
-  .modal p{color:var(--text-dim);font-size:14.5px;margin:0 0 14px;}
-  .modal ol{color:var(--text-dim);font-size:14px;margin:0 0 16px;padding-left:20px;}
-  .modal ol li{margin-bottom:4px;}
-  .modal code{background:var(--panel-2);padding:1px 5px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:13px;}
-  .modal textarea{min-height:150px;font-size:13px;margin-bottom:12px;}
-  .modal-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
-  .modal-error{color:var(--danger);font-size:14px;margin:0 0 10px;min-height:18px;}
-  .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px;}
-  .btn-file{background:var(--panel-2);border:1px solid var(--line);color:var(--text-dim);border-radius:8px;padding:9px 14px;font-size:14px;}
-
-  /* ===== Visual refinado ===== */
-  body{
-    background:
-      radial-gradient(900px 520px at 8% -8%, rgba(75,179,174,0.14), transparent 60%),
-      radial-gradient(900px 520px at 100% -4%, rgba(214,138,60,0.12), transparent 60%),
-      var(--bg);
-    background-attachment:fixed;
-    -webkit-font-smoothing:antialiased;
-  }
-  body.modal-open{overflow:hidden;height:100vh;}
-  body.modal-open .page, body.modal-open .action-bar, body.modal-open .toast{visibility:hidden;}
-
-  header{padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--line);position:relative;}
-  header::after{content:"";position:absolute;left:0;bottom:-1px;width:96px;height:2px;background:linear-gradient(90deg,var(--hw),var(--sw));border-radius:2px;}
-  h1{font-size:clamp(26px,4vw,36px);letter-spacing:0.02em;}
-  .gear-btn{transition:transform .35s ease,color .15s,border-color .15s;}
-  .gear-btn:hover{transform:rotate(60deg);}
-
-  .tab-bar{gap:10px;}
-  .tab-btn{font-size:16px;font-weight:500;border-radius:12px;padding:12px 10px;}
-  .tab-btn:hover{transform:translateY(-1px);color:var(--text);}
-  .tab-dot{transition:background .2s, box-shadow .2s;}
-  .tab-dot.confirmed{box-shadow:0 0 8px rgba(95,191,119,0.7);}
-
-  .card{
-    background:linear-gradient(180deg,rgba(255,255,255,0.025),transparent 40%),var(--panel);
-    border-radius:14px;border-left-width:5px;
-    box-shadow:0 10px 30px -14px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.04);
-  }
-  .card-hw{border-left-color:var(--hw);}
-  .card-head{padding-bottom:14px;border-bottom:1px solid var(--line);gap:10px;}
-  .card-head h3{flex:1;font-size:26px;letter-spacing:0.02em;}
-  .card-hw .card-head h3{color:var(--hw);}
-  .card-sw .card-head h3{color:var(--sw);}
-  .badge{font-family:'IBM Plex Mono',monospace;font-size:12px;}
-  label.field{font-size:14px;letter-spacing:0.02em;}
-
-  input[type="text"], textarea{transition:border-color .15s, box-shadow .15s, background .15s;}
+  .input-suffix span{display:flex;align-items:center;padding:0 12px;background:var(--panel-2);border:1px solid var(--line);border-left:none;border-radius:0 8px 8px 0;font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:0;text-transform:none;color:var(--text-dim);white-space:nowrap;}
+  input[type="text"], textarea{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:11px 12px;font-family:'IBM Plex Mono',monospace;font-size:17px;font-variant-numeric:tabular-nums;transition:border-color .15s, box-shadow .15s;}
+  input::placeholder, textarea::placeholder{color:rgba(143,151,158,0.45);}
+  textarea{min-height:56px;resize:vertical;font-family:'Barlow Condensed',sans-serif;font-size:17px;text-transform:none;letter-spacing:0;}
+  input:disabled, textarea:disabled, button:disabled{opacity:0.5;cursor:not-allowed;}
+  input[type="text"]:focus, textarea:focus{outline:none;}
   .card-hw input:focus, .card-hw textarea:focus{border-color:var(--hw);box-shadow:0 0 0 3px var(--hw-soft);}
   .card-sw input:focus, .card-sw textarea:focus{border-color:var(--sw);box-shadow:0 0 0 3px var(--sw-soft);}
-  .input-suffix input:focus + span{border-color:var(--text-dim);}
+  .qual-detail{display:grid;gap:12px;margin-bottom:18px;padding:14px;background:var(--panel-2);border-radius:10px;border:1px dashed var(--line-strong);}
+  .qual-detail[hidden]{display:none;}
+  .qual-detail input[type="text"], .qual-detail textarea{background:var(--panel);}
 
-  .toggle-group{background:var(--panel-2);padding:2px;border-radius:10px;}
-  .toggle-opt{border-radius:8px;transition:all .15s ease;}
-  .toggle-opt + .toggle-opt{border-left:none;}
+  .pend-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
+  .pend-row > span{font-size:16px;color:var(--text);font-weight:500;}
+  .toggle-group{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;}
+  .toggle-opt{background:transparent;color:var(--text-dim);border:none;border-radius:7px;padding:8px 18px;font-family:'Barlow Condensed',sans-serif;font-size:16px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;}
+  .toggle-opt.active{background:var(--text);color:var(--bg);font-weight:600;}
   .card-hw .toggle-opt.active{background:var(--hw);color:#06201f;}
   .card-sw .toggle-opt.active{background:var(--sw);color:#2a1604;}
-  .qual-detail{border-style:dashed;}
+  .pend-detail{margin-bottom:18px;}
 
-  button{transition:transform .12s ease, filter .15s ease, box-shadow .15s ease, background .15s;}
-  .btn-confirm:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);}
-  .btn-confirm:active:not(:disabled){transform:translateY(0);}
-  .btn-confirm{box-shadow:0 6px 16px -8px rgba(95,191,119,0.8);}
-  .btn-primary{background:linear-gradient(135deg,#f1efe9,#cfd3d6);box-shadow:0 6px 18px -8px rgba(255,255,255,0.35);}
-  .btn-primary:hover:not(:disabled){transform:translateY(-1px);}
+  .card-actions{display:flex;gap:10px;margin-top:auto;padding-top:6px;}
+  button{cursor:pointer;font-family:'Barlow Condensed',sans-serif;transition:filter .15s, background .15s, border-color .15s;}
+  .btn-confirm{flex:1;background:var(--ok);color:#0b1a10;border:none;border-radius:10px;padding:12px 18px;font-size:18px;font-weight:600;letter-spacing:0.02em;}
+  .btn-confirm:hover:not(:disabled){filter:brightness(1.08);}
+  .btn-pulse{animation:ring 1.8s ease-out infinite;}
+  .btn-pulse:hover{animation-play-state:paused;}
+  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(95,191,119,0.55);}80%,100%{box-shadow:0 0 0 10px rgba(95,191,119,0);}}
+  @media (prefers-reduced-motion:reduce){.btn-pulse{animation:none;}}
+  .btn-edit{background:transparent;color:var(--text-dim);border:1px solid var(--line-strong);border-radius:10px;padding:11px 18px;font-size:17px;}
+  .btn-edit:hover{color:var(--text);}
+
+  .action-bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line-strong);padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;}
+  #statusText{font-size:13px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;}
+  .btn-primary{background:var(--text);color:var(--bg);border:none;border-radius:10px;padding:12px 26px;font-size:18px;font-weight:600;letter-spacing:0.02em;}
+  .btn-primary:hover:not(:disabled){filter:brightness(1.06);}
+  .btn-danger-ghost{background:transparent;color:var(--danger);border:1px solid rgba(217,105,95,0.4);border-radius:10px;padding:11px 18px;font-size:16px;}
   .btn-danger-ghost:hover{background:rgba(217,105,95,0.1);}
+  .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ok);color:#0b1a10;padding:10px 20px;border-radius:10px;font-size:16px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
-  .action-bar{background:rgba(20,23,26,0.82);backdrop-filter:blur(14px);box-shadow:0 -10px 30px -12px rgba(0,0,0,0.7);}
-  .toast{box-shadow:0 10px 30px -10px rgba(95,191,119,0.6);}
+  /* Login / configuração: tela cheia, plana */
+  .modal-overlay{position:fixed;inset:0;background:#0b0d0f;display:flex;align-items:flex-start;justify-content:center;padding:20px;z-index:50;overflow:auto;}
+  .modal{margin:auto;background:var(--panel);border:1px solid var(--line-strong);border-radius:16px;padding:30px 28px 24px;max-width:440px;width:100%;max-height:none;text-align:left;}
+  .modal-brand{width:56px;height:56px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
+  .modal h2{margin:0 0 12px;font-size:30px;font-weight:600;}
+  .modal p{color:var(--text-dim);font-size:15.5px;margin:0 0 16px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;line-height:1.6;}
+  .modal ol{color:var(--text-dim);font-size:14px;margin:0 0 16px;padding-left:20px;}
+  .modal code{background:var(--panel-2);padding:1px 5px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:13px;}
+  .modal-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .modal-error{color:var(--danger);font-size:15px;margin:0 0 10px;min-height:18px;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px;}
+  .modal .btn-confirm{flex:none;padding:11px 30px;}
+  .btn-file{background:var(--panel-2);border:1px solid var(--line);color:var(--text-dim);border-radius:10px;padding:10px 14px;font-size:16px;}
 
-  .card-head h3{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;row-gap:0;}
-  .saved-at{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:400;letter-spacing:0;color:var(--text-dim);opacity:.8;white-space:nowrap;}
-  .saved-at:empty{display:none;}
-
-  /* Tela de login: cobre tudo, sem enxergar o app por trás */
-  .modal-overlay{
-    background:
-      radial-gradient(800px 500px at 15% 10%, rgba(75,179,174,0.20), transparent 60%),
-      radial-gradient(800px 500px at 90% 90%, rgba(214,138,60,0.18), transparent 60%),
-      #0e1114;
-    overflow:auto;align-items:flex-start;
+  @media (max-width:640px){
+    .page{padding:18px 14px 12px;}
+    .dual-card-row{grid-template-columns:1fr;gap:16px;}
+    .card{padding:18px;}
+    .field-grid{gap:12px;}
+    .input-suffix span{padding:0 8px;font-size:12px;}
+    input[type="text"]{font-size:16px;padding:11px 10px;}
+    .tab-btn{font-size:16px;padding:12px 4px;gap:6px;}
+    .action-bar{gap:10px;padding-left:14px;padding-right:14px;}
+    #statusText{width:100%;text-align:center;}
+    .action-bar .btn-primary{flex:1;}
   }
-  .modal{margin:auto;
-    position:relative;max-width:440px;padding:32px 30px 26px;border-radius:18px;text-align:left;
-    background:linear-gradient(180deg,rgba(255,255,255,0.035),transparent 35%),var(--panel);
-    box-shadow:0 30px 80px -20px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.04);
-    animation:modalIn .45s cubic-bezier(.2,.8,.2,1) both;
-  }
-  .modal::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:18px 18px 0 0;background:linear-gradient(90deg,var(--hw),var(--sw));}
-  .modal-brand{width:64px;height:64px;border-radius:16px;background:var(--panel-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
-  .modal h2{font-size:30px;margin-bottom:10px;}
-  .modal p{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;line-height:1.6;}
-  .modal .modal-actions{margin-top:14px;}
-  .modal .btn-confirm{padding:11px 30px;font-size:17px;}
-  @keyframes modalIn{from{opacity:0;transform:translateY(16px) scale(.98);}to{opacity:1;transform:none;}}
 </style>
 </head>
 <body class="modal-open">
@@ -267,16 +196,16 @@
         <div class="card-head"><h3>Digestor HW <small class="saved-at" data-saved-at></small></h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
         <div class="field-grid">
           <label class="field">Produção dia anterior
-            <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder="3713"><span>tsa/d</span></div>
+            <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder=""><span>tsa/d</span></div>
           </label>
           <label class="field">Produção atual
-            <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAtual" placeholder="3700"><span>tsa/d</span></div>
+            <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAtual" placeholder=""><span>tsa/d</span></div>
           </label>
           <label class="field">Média Kappa dia anterior
-            <input type="text" inputmode="decimal" data-field="kappaAnterior" placeholder="15,62">
+            <input type="text" inputmode="decimal" data-field="kappaAnterior" placeholder="">
           </label>
           <label class="field">Kappa atual
-            <input type="text" inputmode="decimal" data-field="kappaAtual" placeholder="16,29">
+            <input type="text" inputmode="decimal" data-field="kappaAtual" placeholder="">
           </label>
         </div>
         <div class="pend-row"><span>Pendências</span>
@@ -296,16 +225,16 @@
         <div class="card-head"><h3>Digestor SW <small class="saved-at" data-saved-at></small></h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
         <div class="field-grid">
           <label class="field">Produção dia anterior
-            <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder="1451,5"><span>tsa/d</span></div>
+            <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder=""><span>tsa/d</span></div>
           </label>
           <label class="field">Produção atual
-            <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAtual" placeholder="1500"><span>tsa/d</span></div>
+            <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAtual" placeholder=""><span>tsa/d</span></div>
           </label>
           <label class="field">Média Kappa dia anterior
-            <input type="text" inputmode="decimal" data-field="kappaAnterior" placeholder="27,3">
+            <input type="text" inputmode="decimal" data-field="kappaAnterior" placeholder="">
           </label>
           <label class="field">Kappa atual
-            <input type="text" inputmode="decimal" data-field="kappaAtual" placeholder="21,35">
+            <input type="text" inputmode="decimal" data-field="kappaAtual" placeholder="">
           </label>
         </div>
         <div class="pend-row"><span>Pendências</span>
@@ -328,10 +257,10 @@
       <div class="card-head"><h3>Branqueamento HW <small class="saved-at" data-saved-at></small></h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
       <div class="field-grid">
         <label class="field">Produção dia anterior
-          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder="3865,1"><span>tsa/d</span></div>
+          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder=""><span>tsa/d</span></div>
         </label>
         <label class="field">Produção atual
-          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAtual" placeholder="4000"><span>tsa/d</span></div>
+          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAtual" placeholder=""><span>tsa/d</span></div>
         </label>
       </div>
       <div class="pend-row"><span>Qualidade dia anterior</span>
@@ -343,7 +272,7 @@
       <input type="hidden" data-field="qualAnteriorMode" value="100">
       <div class="qual-detail" data-qual-detail="anterior" hidden>
         <label>Qualidade dia anterior
-          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="qualAnterior" placeholder="ex: 92"><span>% EP</span></div>
+          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="qualAnterior" placeholder=""><span>% EP</span></div>
         </label>
         <label>Motivo da desclassificação — dia anterior
           <textarea data-field="qualAnteriorMotivo" placeholder="Descreva o motivo da desclassificação do dia anterior..."></textarea>
@@ -380,10 +309,10 @@
       <div class="card-head"><h3>Branqueamento SW <small class="saved-at" data-saved-at></small></h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
       <div class="field-grid">
         <label class="field">Produção dia anterior
-          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder="1346,1"><span>tsa/d</span></div>
+          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder=""><span>tsa/d</span></div>
         </label>
         <label class="field">Produção atual
-          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAtual" placeholder="1400"><span>tsa/d</span></div>
+          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAtual" placeholder=""><span>tsa/d</span></div>
         </label>
       </div>
       <div class="pend-row"><span>Qualidade dia anterior</span>
@@ -395,7 +324,7 @@
       <input type="hidden" data-field="qualAnteriorMode" value="100">
       <div class="qual-detail" data-qual-detail="anterior" hidden>
         <label>Qualidade dia anterior
-          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="qualAnterior" placeholder="ex: 92"><span>% EP</span></div>
+          <div class="input-suffix"><input type="text" inputmode="decimal" data-field="qualAnterior" placeholder=""><span>% EP</span></div>
         </label>
         <label>Motivo da desclassificação — dia anterior
           <textarea data-field="qualAnteriorMotivo" placeholder="Descreva o motivo da desclassificação do dia anterior..."></textarea>
