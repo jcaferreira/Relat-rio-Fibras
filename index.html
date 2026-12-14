@@ -191,6 +191,10 @@
   .action-bar{background:rgba(20,23,26,0.82);backdrop-filter:blur(14px);box-shadow:0 -10px 30px -12px rgba(0,0,0,0.7);}
   .toast{box-shadow:0 10px 30px -10px rgba(95,191,119,0.6);}
 
+  .card-head h3{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;row-gap:0;}
+  .saved-at{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:400;letter-spacing:0;color:var(--text-dim);opacity:.8;white-space:nowrap;}
+  .saved-at:empty{display:none;}
+
   /* Tela de login: cobre tudo, sem enxergar o app por trás */
   .modal-overlay{
     background:
@@ -260,7 +264,7 @@
   <div class="tab-panel" data-panel="digestores">
     <div class="dual-card-row">
       <div class="card card-hw" data-card="digestorHW" data-type="digestor" data-confirmed="false">
-        <div class="card-head"><h3>Digestor HW</h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
+        <div class="card-head"><h3>Digestor HW <small class="saved-at" data-saved-at></small></h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
         <div class="field-grid">
           <label class="field">Produção dia anterior
             <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder="3713"><span>tsa/d</span></div>
@@ -289,7 +293,7 @@
       </div>
 
       <div class="card card-sw" data-card="digestorSW" data-type="digestor" data-confirmed="false">
-        <div class="card-head"><h3>Digestor SW</h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
+        <div class="card-head"><h3>Digestor SW <small class="saved-at" data-saved-at></small></h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
         <div class="field-grid">
           <label class="field">Produção dia anterior
             <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder="1451,5"><span>tsa/d</span></div>
@@ -321,7 +325,7 @@
 
   <div class="tab-panel" data-panel="branqueamentoHW" hidden>
     <div class="card card-hw" data-card="branqueamentoHW" data-type="branqueamento" data-confirmed="false">
-      <div class="card-head"><h3>Branqueamento HW</h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
+      <div class="card-head"><h3>Branqueamento HW <small class="saved-at" data-saved-at></small></h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
       <div class="field-grid">
         <label class="field">Produção dia anterior
           <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder="3865,1"><span>tsa/d</span></div>
@@ -373,7 +377,7 @@
 
   <div class="tab-panel" data-panel="branqueamentoSW" hidden>
     <div class="card card-sw" data-card="branqueamentoSW" data-type="branqueamento" data-confirmed="false">
-      <div class="card-head"><h3>Branqueamento SW</h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
+      <div class="card-head"><h3>Branqueamento SW <small class="saved-at" data-saved-at></small></h3><span class="farol" data-farol></span><span class="badge" data-badge>Pendente</span></div>
       <div class="field-grid">
         <label class="field">Produção dia anterior
           <div class="input-suffix"><input type="text" inputmode="decimal" data-field="prodAnterior" placeholder="1346,1"><span>tsa/d</span></div>
@@ -485,7 +489,7 @@
   }
 
   function defaultCard(type){
-    const base = {salvo:false, updatedAt:0, prodAnterior:'', prodAtual:'', pendValue:'sem', pendDetalhe:''};
+    const base = {salvo:false, salvoEm:0, updatedAt:0, prodAnterior:'', prodAtual:'', pendValue:'sem', pendDetalhe:''};
     if(type === 'digestor'){ base.kappaAnterior = ''; base.kappaAtual = ''; }
     else { base.qualAnteriorMode = '100'; base.qualAnterior = ''; base.qualAnteriorMotivo = ''; base.qualAtualMode = 'EP'; base.qualMotivo = ''; }
     return base;
@@ -536,6 +540,7 @@
     const type = CARD_TYPES[id];
     const data = {
       salvo: card.dataset.saved === 'true',
+      salvoEm: (appState.cards[id] && appState.cards[id].salvoEm) || 0, // hora em que o dado entrou (clique em Salvar)
       updatedAt: Date.now(),
       prodAnterior: val(card,'prodAnterior'),
       prodAtual: val(card,'prodAtual'),
@@ -599,9 +604,17 @@
     return (Date.now() - (c.updatedAt || 0)) < STALE_MS;
   }
 
+  function fmtSavedAt(ts){
+    if(!ts) return '';
+    const d = new Date(ts);
+    const p2 = n => String(n).padStart(2,'0');
+    return 'dados salvos em ' + p2(d.getDate()) + '/' + p2(d.getMonth()+1) + ' às ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
   function applyCardSavedState(card){
     const id = card.dataset.card;
     const c = appState.cards[id] || {};
+    const savedAtEl = card.querySelector('[data-saved-at]');
+    if(savedAtEl) savedAtEl.textContent = fmtSavedAt(c.salvoEm);
     const badge = card.querySelector('[data-badge]');
     const farol = card.querySelector('[data-farol]');
     if(!c.salvo){
@@ -816,8 +829,10 @@
   });
   window.addEventListener('pagehide', flushPendingPush);
   window.addEventListener('beforeunload', flushPendingPush);
-  function saveCard(id, immediate){
-    appState.cards[id] = collectCardData(id);
+  function saveCard(id, immediate, stamp){
+    const d = collectCardData(id);
+    if(stamp) d.salvoEm = Date.now();
+    appState.cards[id] = d;
     persist(immediate);
   }
 
@@ -950,7 +965,7 @@ const pendText = pendValue === 'com'
             return;
           }
           card.dataset.saved = 'true';
-          saveCard(id, true);
+          saveCard(id, true, true);
           applyCardSavedState(card);
           updateStatus();
           showToast('Dados salvos!');
